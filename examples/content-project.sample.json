@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.0",
+  "series": {"name": "AI工具实测", "author": "你的署名", "voice": "有实测、有判断，不堆概念"},
+  "brand": {"theme": "warm-copper", "accentNote": "系列固定配色与字体，单篇只变化内容结构"},
+  "cover": {"eyebrow": "AI工具实测", "title": "先把内容讲清楚", "subtitle": "用稳定的个人视觉，把每次分享变成同一系列作品"},
+  "slides": [
+    {"eyebrow": "01 · 问题", "title": "为什么做这个系列", "blocks": [{"type": "paragraph", "text": "先写下读者遇到的具体问题。每张内容页只承载一个主要观点。"}, {"type": "highlight", "text": "个人风格靠持续一致的判断与表达建立，不只靠一套配色。"}]},
+    {"eyebrow": "02 · 方法", "title": "先定内容，再做视觉", "blocks": [{"type": "steps", "items": ["整理一个明确主题和核心结论", "补充事实、例子和个人判断", "按系列规则生成封面与分页", "预览后修正，再导出图片"]}]},
+    {"eyebrow": "03 · 结尾", "title": "让系列持续长出来", "blocks": [{"type": "quote", "text": "每篇都像你，但每篇不必长得一模一样。", "author": "你的署名"}]}
+  ]
+}

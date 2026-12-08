@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Leo-lin88/lworkspace-xhs-maker/schemas/content-project.schema.json",
+  "title": "Content project input",
+  "type": "object",
+  "required": ["schemaVersion", "series", "brand", "cover", "slides"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "series": {
+      "type": "object", "required": ["name", "author"],
+      "properties": {"name": {"type": "string", "minLength": 1}, "author": {"type": "string", "minLength": 1}, "voice": {"type": "string"}},
+      "additionalProperties": false
+    },
+    "brand": {
+      "type": "object", "required": ["theme"],
+      "properties": {"theme": {"enum": ["warm-copper", "clean-minimal", "ocean-blue", "forest-green", "editorial-red", "ink-purple"]}, "accentNote": {"type": "string"}},
+      "additionalProperties": false
+    },
+    "cover": {
+      "type": "object", "required": ["eyebrow", "title", "subtitle"],
+      "properties": {"eyebrow": {"type": "string"}, "title": {"type": "string", "minLength": 1}, "subtitle": {"type": "string"}},
+      "additionalProperties": false
+    },
+    "slides": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["title", "blocks"],
+        "properties": {
+          "title": {"type": "string", "minLength": 1},
+          "eyebrow": {"type": "string"},
+          "blocks": {
+            "type": "array", "minItems": 1,
+            "items": {
+              "oneOf": [
+                {"type": "object", "required": ["type", "text"], "properties": {"type": {"const": "paragraph"}, "text": {"type": "string"}}, "additionalProperties": false},
+                {"type": "object", "required": ["type", "text"], "properties": {"type": {"const": "highlight"}, "text": {"type": "string"}}, "additionalProperties": false},
+                {"type": "object", "required": ["type", "items"], "properties": {"type": {"enum": ["list", "steps"]}, "items": {"type": "array", "minItems": 1, "items": {"type": "string"}}}, "additionalProperties": false},
+                {"type": "object", "required": ["type", "text"], "properties": {"type": {"const": "quote"}, "text": {"type": "string"}, "author": {"type": "string"}}, "additionalProperties": false}
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,191 +1,40 @@
 ---
 name: lworkspace-xhs-maker
-description: 小红书图文视觉生产工具包。用户提供定稿内容，AI 完成封面生成 + 内容页排版 + 切图导出。触发词：出图、排版、做图、小红书图文、切片、图文制作、做封面。
-version: 1.1.0
+description: 将定稿内容转化为具有稳定个人品牌识别、但版式可因内容调整的社交媒体图文作品。触发词：做图文、出图、内容排版、系列内容、轮播图。
+version: 2.0.0
 ---
 
-# XHS Visual Pipeline
+# 个人内容作品 Skill
 
-## 触发后第一步：环境检查
+目标：用户提供定稿后，制作一套视觉上属于同一作者/系列、内容结构不僵化的作品。**一致性不是每张卡片都套同一个模板**：固定品牌 token、字体、署名和表达语气；根据文章逻辑选择分页和组件。
 
-### 文件完整性检查（最优先执行）
+## 流程
 
-确认以下核心文件/目录在本地存在：
-- `preset-preview.html`
-- `presets/` 目录（含 6 个 .css 文件）
-- `scripts/` 目录（含 export-slice.js、export-cover.js、export-fullpage.js）
-- `templates/` 目录（含 base.html、cover.html、components.html、tokens.css）
-
-**任意文件缺失** → 停止，不得进入后续流程，告知用户先完成工具包部署：
-
-> 工具包文件不完整，请先完成部署：
-> ```bash
-> git clone https://github.com/Leo-lin88/lworkspace-xhs-maker.git
-> cd lworkspace-xhs-maker
-> npm install puppeteer-core
-> ```
-> 完成后重新告诉我「开始」。
-
-**⛔ 文件未就位前，禁止进入初始化或内容流程。**
-
----
-
-### 依赖检查
-
-检查 `node_modules/puppeteer-core` 是否存在：
-- **不存在** → 告知用户「首次运行需要安装依赖，请稍等」，执行 `npm install puppeteer-core`，完成后继续
-- **已存在** → 跳过
-
----
-
-### 品牌配置检查
-
-读取 `config/brand.css`，判断是否已有用户配置（`:root` 块内有非注释的变量值）。
-
-#### 未配置：可视化引导初始化
-
-**⛔ 硬约束：配色选择必须通过 preset-preview.html 进行，禁止通过文字提问（如"你偏好哪种配色风格？"）替代 HTML 预览流程。** 若 preset-preview.html 不存在，回到文件完整性检查步骤。
-
-**第一步：发送预设预览页路径**
-
-获取工具包根目录下 `preset-preview.html` 的完整本地路径，发给用户：
-
-> 请在浏览器打开以下链接，查看 6 种配色方案，选好后告诉我编号（①–⑥）或名称：
-> `file:///[工具包实际绝对路径]/preset-preview.html`
-
-等待用户查看并回复选择，不得在用户查看前提前询问偏好。
-
-**第二步：等待用户选择**
-
-用户选定后：
-
-- **选择预设（①–⑥ 或名称）**：
-  1. 将 `presets/[预设名].css` 用绝对路径写入 `base.html`、`cover.html` 的第二行 `<link>`，替换原来的主题引用
-  2. 清空 `config/brand.css` 的 `:root` 块（保留注释）
-  3. 继续第三步
-
-- **选择自定义**：
-  1. 询问两个值：背景色（色号或描述）、主强调色（色号或描述）
-  2. 将两个值写入 `config/brand.css`：
-     ```css
-     :root {
-       --bg: [背景色];
-       --accent: [强调色];
-     }
-     ```
-  3. `base.html` 和 `cover.html` 的主题引用保持 `presets/warm-copper.css`（作为其余变量的基础）
-  4. 继续第三步
-
-**第三步：确认组件库参考文件**
-
-确认 `visual-library.html` 已就绪（自包含 HTML，内置 Ocean Blue 海蓝色系展示全部 22 个组件）。
-
-然后告知用户两个文件的用途：
-
-> 配置完成。两个参考文件供你后续使用：
-> - 配色预览：`file:///[工具包路径]/preset-preview.html`（选色时参考）
-> - 组件库：`file:///[工具包路径]/visual-library.html`（自包含设计，直接打开即查看所有组件效果）
-
-#### 已配置：直接进入内容流程
-
----
-
-## 内容流程
-
-### Step 1：接收内容
-
-用户提供定稿文字（markdown 或纯文字均可）。不需要用户指定布局，AI 自行判断。
-
-### Step 2：内容类型判断
-
-| 类型 | 判断特征 |
-|------|---------|
-| 知识解析 | 解释概念、拆解原理、有明确知识点或步骤 |
-| 工具评测 | 涉及具体产品/工具，有对比、优缺点或推荐 |
-| 经验分享 | 第一人称叙述，有具体经历和结论 |
-| 观点表达 | 有明确立场，论点驱动，有反差或张力 |
-
-### Step 3：读取组件库
-
-读取 `templates/components.html`，了解可用组件的 HTML 片段和 class 名称。
-
-按内容类型选择组件组合（使用 components.html 中实际存在的组件）：
-
-| 内容类型 | 推荐组件组合 |
-|---------|-------------|
-| 知识解析 | section + steps 或 card × N + highlight block + conclusion bar |
-| 工具评测 | section + card × N + compare grid + verdict（conclusion bar） |
-| 经验分享 | section + narrative（用 card）+ pitfall + note card |
-| 观点表达 | section + highlight block × 2-3 + note card + conclusion bar |
-
-组件选择原则：
-- 一张切片（1440px 高度）内放**2-4个**主要组件，宁少勿多，留白是设计的一部分
-- 重点信息用 highlight block 或 conclusion bar 强调
-- 不自行创建 components.html 中不存在的新组件
-
-### Step 4：封面生成
-
-从用户内容中提炼以下三个元素：
-
-- **引导语**：一句话交代场景/背景，≤16字，不用标点结尾
-- **主标题第一行**：核心主题，4-8字
-- **主标题第二行**：补充或延伸，4-8字（标题总字数 ≤16字时可为空）
-- **副标题**：进一步说明，≤20字
-
-操作步骤：
-1. 复制 `templates/cover.html` → `[工作目录]/cover.html`
-2. **修复 CSS 引入路径**：模板中写的是相对路径 `../templates/tokens.css` 等，复制后需替换为绝对路径，指向本工具包的实际位置。找到以下三行：
-   ```html
-   <link rel="stylesheet" href="../templates/tokens.css">
-   <link rel="stylesheet" href="../presets/warm-copper.css">
-   <link rel="stylesheet" href="../config/brand.css">
-   ```
-   将 `../` 替换为 `[工具包根目录]/`，例如：
-   ```html
-   <link rel="stylesheet" href="/path/to/lworkspace-xhs-maker/templates/tokens.css">
-   <link rel="stylesheet" href="/path/to/lworkspace-xhs-maker/presets/warm-copper.css">
-   <link rel="stylesheet" href="/path/to/lworkspace-xhs-maker/config/brand.css">
-   ```
-   （用实际的文件系统绝对路径，不是相对路径）
-3. 替换占位符：
-   - `<!-- GUIDE_TEXT -->` → 引导语文字
-   - `<!-- MAIN_TITLE_LINE1 -->` → 主标题第一行
-   - `<!-- MAIN_TITLE_LINE2 -->` → 主标题第二行（空则保留空，模板会自动隐藏）
-   - `<!-- SUBTITLE -->` → 副标题文字
-4. 运行导出：
+1. 检查仓库文件与 Node.js/Chrome 环境；缺少依赖时先说明，不要假装已导出。
+2. 读取 `WORKFLOW.md`、`schemas/content-project.schema.json` 和 `examples/content-project.sample.json`。
+3. 接收定稿内容。缺少系列名、署名或视觉主题时，只询问必需信息；不擅自改写用户已经确认的正文。允许用户授权润色。
+4. 提炼内容结构（问题/结论/证据/步骤/经验/行动），将长文拆成叙事清楚的封面和内容页。每页围绕一个主观点，避免为了凑页数重复内容。
+5. 生成符合 schema 的 `content-project.json`。仅使用支持的 block：`paragraph`、`highlight`、`list`、`steps`、`quote`。所有文字当作纯文本交给脚本转义，禁止把未经审核的 AI 文本插入原始 HTML。
+6. 运行：
    ```bash
-   node [脚本路径]/export-cover.js [工作目录]/cover.html [工作目录]/产出/封面.png
+   node scripts/build-content.js content-project.json output/story.html
    ```
-
-### Step 5：内容页制作
-
-1. 复制 `templates/base.html` → `[工作目录]/demo.html`
-2. **修复 CSS 引入路径**（同 Step 4 第 2 步）：将三行 `<link>` 的 `../` 替换为工具包根目录的绝对路径
-3. 将选定的组件 HTML 片段填入 `<body>` 内容区
-4. 将用户定稿文字填入对应组件，严格使用用户原文，不改写
-5. 运行切图导出：
+   脚本校验结构并生成可编辑 HTML。遇到校验错误先修 JSON，不能跳过验证。
+7. 使用浏览器预览 HTML，检查错字、事实、文字溢出、页面密度和切片边界。需要修改时回到 JSON 重新生成；保留原始定稿与生成稿的区别。
+8. 用户确认后运行：
    ```bash
-   node [脚本路径]/export-slice.js [工作目录]/demo.html [工作目录]/产出 1440
+   node scripts/export-slice.js output/story.html output 1440
    ```
+   只将实际存在的导出图片作为完成产物报告；若没有运行导出，不得声称已生成图片。
 
-### Step 6：交付
+## 个人风格档案
 
-向用户展示以下文件路径（只展示图片，不展示 HTML 中间文件）：
-- `产出/封面.png`（1080×1440）
-- `产出/01.png`、`02.png` ...（切片，1080×1440）
+将系列长期规则放在项目的 `config/brand.css` 和 `series-profile.md`（由用户确认后建立）：目标读者、内容立场、表达口吻、署名、禁用表达、主题和字体。不要仅凭一次文章推断为用户长期偏好；改变长期风格前先征求同意。
 
----
+## 质量门槛
 
-## 路径说明
-
-本 skill 通过相对路径引用工具文件。调用方需告知当前工作内容的目录路径，或将工具包根目录加入路径引用。
-
-**推荐工作目录结构**：
-```
-我的内容项目/
-├── lworkspace-xhs-maker/   ← 本工具包（clone 后放置于此）
-└── 07-05 我的选题/
-    ├── demo.html          ← 从 lworkspace-xhs-maker/templates/base.html 复制
-    ├── cover.html         ← 从 lworkspace-xhs-maker/templates/cover.html 复制
-    └── 产出/
-```
+- 视觉主题、署名和系列识别一致；单篇版式允许变化。
+- 文案未擅自改变事实、数字和用户定稿结论。
+- 一页一个重点，分页不切断关键段落；不凭模型自评替代浏览器预览。
+- 所有脚本错误如实报告。Chrome/字体/网络缺失时说明降级原因。
+- 输出包括 JSON 源稿、HTML 可编辑稿和导出图片；文件路径准确。
