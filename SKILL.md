@@ -1,40 +1,55 @@
 ---
 name: lworkspace-xhs-maker
-description: 将定稿内容转化为具有稳定个人品牌识别、但版式可因内容调整的社交媒体图文作品。触发词：做图文、出图、内容排版、系列内容、轮播图。
-version: 2.0.0
+description: 将定稿内容制作成具有稳定个人品牌识别、版式可因内容变化的系列社交媒体图文作品。触发词：做图文、出图、内容排版、系列内容、轮播图。
+version: 2.1.0
 ---
 
 # 个人内容作品 Skill
 
-目标：用户提供定稿后，制作一套视觉上属于同一作者/系列、内容结构不僵化的作品。**一致性不是每张卡片都套同一个模板**：固定品牌 token、字体、署名和表达语气；根据文章逻辑选择分页和组件。
+目标：用户提供定稿后，制作视觉上属于同一作者或系列、内容结构不僵化的作品。固定品牌 token、字体、署名和经用户确认的表达风格；根据每篇内容的叙事选择布局。不要把“风格一致”误解为每篇使用完全相同的卡片顺序。
 
-## 流程
+## 运行条件与安装
 
-1. 检查仓库文件与 Node.js/Chrome 环境；缺少依赖时先说明，不要假装已导出。
-2. 读取 `WORKFLOW.md`、`schemas/content-project.schema.json` 和 `examples/content-project.sample.json`。
-3. 接收定稿内容。缺少系列名、署名或视觉主题时，只询问必需信息；不擅自改写用户已经确认的正文。允许用户授权润色。
-4. 提炼内容结构（问题/结论/证据/步骤/经验/行动），将长文拆成叙事清楚的封面和内容页。每页围绕一个主观点，避免为了凑页数重复内容。
-5. 生成符合 schema 的 `content-project.json`。仅使用支持的 block：`paragraph`、`highlight`、`list`、`steps`、`quote`。所有文字当作纯文本交给脚本转义，禁止把未经审核的 AI 文本插入原始 HTML。
-6. 运行：
+本 Skill 需要 Agent 能读取项目文件并执行本地 Node 命令。项目要求 Node.js 18+ 和本机 Chrome、Chromium 或 Edge。
+
+```bash
+git clone https://github.com/Leo-lin88/lworkspace-xhs-maker.git
+cd lworkspace-xhs-maker
+npm install
+```
+
+先读取 `WORKFLOW.md`、`schemas/content-project.schema.json` 和 `examples/content-project.sample.json`。若调用环境不能执行命令或不能读取工作目录，不要声称已生成 HTML/PNG；给出用户可手工运行的命令。
+
+## 制作流程
+
+1. 接收定稿内容。确认系列名、署名、主题等必要信息；不擅自改变用户确认过的结论、事实和数字。只有用户授权时才润色。
+2. 阅读已有 `series-profile.md`（若存在）。长期风格档案必须经用户确认；不要根据单篇内��擅自写入长期偏好。
+3. 按内容逻辑规划封面及分页：问题、结论、证据、步骤、比较、经验、行动等。每页围绕一个重点，删掉重复凑数的内容。
+4. 生成符合 Schema 的 `content-project.json`。支持的 block 仅为 `paragraph`、`highlight`、`list`、`steps`、`quote`。所有文案作为纯文本交给渲染脚本，禁止把未经审核的 AI 文本直接拼进 HTML。
+5. 生成 HTML：
    ```bash
-   node scripts/build-content.js content-project.json output/story.html
+   npm run build -- content-project.json output/story.html
    ```
-   脚本校验结构并生成可编辑 HTML。遇到校验错误先修 JSON，不能跳过验证。
-7. 使用浏览器预览 HTML，检查错字、事实、文字溢出、页面密度和切片边界。需要修改时回到 JSON 重新生成；保留原始定稿与生成稿的区别。
-8. 用户确认后运行：
+   校验失败时修复 JSON，不得跳过错误。
+6. 预览：
    ```bash
-   node scripts/export-slice.js output/story.html output 1440
+   npm run preview -- output/story.html
    ```
-   只将实际存在的导出图片作为完成产物报告；若没有运行导出，不得声称已生成图片。
+   检查事实、错字、文字溢出、页面密度、字体和分页边界。预览工具只尝试打开默认浏览器，不会自动判断视觉质量。
+7. 用户确认后导出：
+   ```bash
+   npm run export -- output/story.html output 1440
+   ```
+8. 仅报告实际存在的 JSON、HTML 和图片文件及准确路径。若导出命令未成功执行，不得称 PNG 已生成。
 
 ## 个人风格档案
 
-将系列长期规则放在项目的 `config/brand.css` 和 `series-profile.md`（由用户确认后建立）：目标读者、内容立场、表达口吻、署名、禁用表达、主题和字体。不要仅凭一次文章推断为用户长期偏好；改变长期风格前先征求同意。
+如用户确认建立 `series-profile.md`，记录目标读者、内容立场、表达口吻、署名、禁用表达及视觉主题。品牌 CSS 覆盖放在 `config/brand.css`。修改长期规则前先征得用户同意。
 
 ## 质量门槛
 
-- 视觉主题、署名和系列识别一致；单篇版式允许变化。
-- 文案未擅自改变事实、数字和用户定稿结论。
-- 一页一个重点，分页不切断关键段落；不凭模型自评替代浏览器预览。
-- 所有脚本错误如实报告。Chrome/字体/网络缺失时说明降级原因。
-- 输出包括 JSON 源稿、HTML 可编辑稿和导出图片；文件路径准确。
+- 系列识��、主题与署名一致；单篇版式允许变化。
+- 不擅改事实、数字和定稿结论；需编辑时标明改写并请求确认。
+- 浏览器预览和图像检查由用户/Agent实际完成；不以模型自评代替。
+- 如实报告环境、字体、网络或 Chromium 导出失败。
+- 内容源稿 JSON、可编辑 HTML 与 PNG 各有用途；不要只保留扁平图片。

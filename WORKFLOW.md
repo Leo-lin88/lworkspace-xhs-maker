@@ -1,37 +1,36 @@
 # AI 创作的一致性，不是每张图都长一样
 
-这个项目的目标是：内容定稿后，让 AI 工具帮助你持续制作一套“看得出是同一个人”的个人内容作品。稳定性来自可复用的品牌规则、表达口吻和作品结构；每篇内容仍可按主题调整叙事和版式。
+目标：定稿内容交给 AI 工具，持续制作一套“看得出是同一个人”的个人作品。稳定性来自系列品牌规则、表达口吻和视觉识别；单篇叙事、分页和组件可根据主题改变。
 
 ## 工作方式
 
-1. 将定稿内容整理为 `content-project.json`：系列定位、品牌主题、封面和逐页内容块。
-2. 用 `node scripts/build-content.js content-project.json output/story.html` 校验字段并生成可编辑 HTML。输入只允许结构化文本块，不接受 AI 任意拼接 HTML。
-3. 在浏览器中检查生成稿，必要时编辑 HTML 或调整 JSON。
-4. 使用 `node scripts/export-slice.js output/story.html output 1440` 导出 PNG 切片。
+1. 将内容规划为 `content-project.json`：系列、品牌、封面和逐页文本块。
+2. 运行 `npm run build -- content-project.json output/story.html`。脚本校验必要字段并对所有文案做 HTML 转义，输出可编辑 HTML。
+3. 运行 `npm run preview -- output/story.html` 打开默认浏览器；人工校对错字、事实、溢出与分页。
+4. 确认后运行 `npm run export -- output/story.html output 1440` 导出 PNG。
 
-这是一个可被 Claude、Codex 等 Agent 调用的 Skill + 本地渲染工具：Agent负责理解定稿、形成结构化作品稿；脚本负责字段校验、HTML 转义和稳定渲染。浏览器渲染结果仍需人工校对，特别是文字溢出、字体缺失和断页。
+Agent 负责理解内容、编排作品；结构化 JSON 是复用源稿；脚本负责确定性校验��渲染；人工预览负责审美和视觉质量。脚本不会自动判定视觉效果、字体是否符合品牌或分页是否适合发布。
 
 ## 一致性规则
 
-- 系列名称、署名、字体和主题色保持稳定；默认主题从 `presets/` 选择。
-- 统一的是视觉识别和表达原则，不是每篇文章的页面布局。
-- 内容结构依主题变化：叙事、步骤、比较、经验复盘等；分页由作者/Agent预览确认。
-- 作品稿是可读的 JSON，生成后的 HTML 可继续编辑；PNG 是交付产物，不作为唯一源文件。
+- 经用户确认后固定系列名称、署名、主题色、字体和表达原则。
+- 保持的是作者识别和内容气质，不强迫每篇使用同一布局。
+- 一页一个主要观点；分页服务于叙事，不为凑页数重复内容。
+- 未经授权不改写定稿中的事实、数字和结论。
+- JSON 为源稿，HTML 可编辑，图片是交付结果。
 
 ## 安装和运行
 
-要求 Node.js 18+、Chrome/Chromium；安装依赖：
+要求 Node.js 18+ 与本机 Chrome/Chromium/Edge：
 
 ```bash
 npm install
-node scripts/build-content.js examples/content-project.sample.json output/story.html
-node scripts/export-slice.js output/story.html output 1440
+npm test
+npm run build -- examples/content-project.sample.json output/story.html
+npm run preview -- output/story.html
+npm run export -- output/story.html output 1440
 ```
 
-单独验证 JSON：
+`puppeteer-core` 不下载浏览器。字体从 Google Fonts 加载，离线使用时渲染可能变化。导出以 1080×1440 CSS 像素渲染、2x 截图，预期 PNG 为 2160×2880 像素；最终应检查文件实际尺寸。
 
-```bash
-node scripts/build-content.js examples/content-project.sample.json /tmp/story.html
-```
-
-主题可用：`warm-copper`、`clean-minimal`、`ocean-blue`、`forest-green`、`editorial-red`、`ink-purple`。更多视觉规范见 `templates/tokens.css`、`presets/` 和 `templates/base.html`。
+主题：`warm-copper`、`clean-minimal`、`ocean-blue`、`forest-green`、`editorial-red`、`ink-purple`。参见 `templates/tokens.css`、`presets/`、`config/brand.css`。

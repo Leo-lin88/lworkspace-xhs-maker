@@ -1,126 +1,82 @@
 # lworkspace-xhs-maker
 
-一个面向个人创作者的社交媒体图文制作工具包。定稿内容提交后，由 Agent 先组织结构化作品稿，再按稳定的品牌视觉、模板和分镜规则生成封面与内容页，并用本地 Chromium 导出 PNG。
+一个面向个人创作者的社交媒体图文制作工具包。定稿内容交给 Claude、Codex 等 Agent 后，由 Agent 组织结构化作品稿，再按系列品牌规则生成封面与内容页，最后通过本地 Chromium 导出图片。
 
-核心目标不是让每篇文章都套一模一样的模板，而是让一系列作品持续保持：
+核心目标是让一系列作品**看得出属于同一个人，但不必每篇长得一样**：品牌色、字体、署名和表达口吻保持稳定；每篇的叙事和版式根据内容调整。
 
-- 相近的字体、配色、间距和视觉识别；
-- 可按主题变化的叙事、步骤、对比、经验和结论版式；
-- 一致的署名、表达口吻和信息密度；
-- 可复用、可审阅、可再编辑的作品源稿。
-
-适用于 Claude、Codex 等支持本地工具和 Agent Skill 的环境，也可以作为纯粹的 HTML/CSS 渲染工具使用。
-
-## 当前工作流
+## 工作流
 
 ```text
-定稿内容
-  -> Agent 读取作品系列和个人风格档案
-  -> 生成 content-project.json
-  -> build-content.js 校验并转义文本
-  -> 生成可编辑 HTML
-  -> 浏览器预览和人工修订
-  -> Puppeteer / Chromium 导出 PNG
+定稿内容 -> Agent 组织结构 -> content-project.json -> 校验并生成可编辑 HTML
+          -> 浏览器预览与人工修订 -> Chromium 导出 PNG
 ```
 
-JSON 是作品的结构化源稿，HTML 是可编辑的渲染稿，PNG 是最终交付物。不要把内容直接拼接成未经审核的 HTML。
+JSON 是可复用源稿，HTML 是渲染和编辑稿，PNG 是交付物。Agent 负责理解内容与编排；脚本负责字段检查、文本转义和渲染。
 
 ## 快速开始
 
-### 前置要求
+### 要求
 
 - Node.js 18+
 - Chrome、Chromium 或 Microsoft Edge
-- Claude、Codex 等可读取本项目 SKILL.md 的 Agent 环境
+- Claude、Codex 等可读取 `SKILL.md`、执行本地命令的 Agent 环境（不使用 Agent 时也可手工准备 JSON）
 
-### 安装
+### 安装并生成示例
 
 ```bash
 npm install
-```
-
-### 用示例生成作品
-
-```bash
 npm run build -- examples/content-project.sample.json output/story.html
 npm run preview -- output/story.html
 npm run export -- output/story.html output 1440
 ```
 
-直接运行原生脚本也可以：
+也可分别调用：
 
 ```bash
 node scripts/build-content.js examples/content-project.sample.json output/story.html
 node scripts/export-slice.js output/story.html output 1440
 ```
 
-导出结果默认位于指定的输出目录，封面和内容切片通常为小红书常用的竖版画布。
+`npm run preview` 会调用操作系统默认浏览器打开 HTML。导出需要本机安装 Chrome/Chromium/Edge；`puppeteer-core` 不会自动下载浏览器。
 
-## 作品结构
+## 作品稿与系列风格
 
-示例作品稿：[`examples/content-project.sample.json`](examples/content-project.sample.json)
+- Schema：[`schemas/content-project.schema.json`](schemas/content-project.schema.json)
+- 示例：[`examples/content-project.sample.json`](examples/content-project.sample.json)
+- 完整工作流：[`WORKFLOW.md`](WORKFLOW.md)
+- Agent 指令：[`SKILL.md`](SKILL.md)
 
-Schema：[`schemas/content-project.schema.json`](schemas/content-project.schema.json)
+作品稿包含系列署名和口吻、主题、封面及逐页内容。支持 `paragraph`、`highlight`、`list`、`steps`、`quote` 文本块。对长期风格的调整应由创作者确认，不应从一篇内容推断永久偏好。
 
-作品稿包含：
+六套预设位于 [`presets/`](presets/)，设计变量位于 [`templates/tokens.css`](templates/tokens.css)，个人覆盖配置位于 `config/brand.css`。固定视觉识别不等于固定布局；应按主题选择内容结构并人工预览。
 
-- `series`：系列名称、署名、表达口吻；
-- `brand`：固定主题、品牌备注；
-- `cover`：引导语、标题、副标题；
-- `slides`：逐页标题、引导语和文本块。
+## 图片尺寸
 
-支持的文本块：`paragraph`、`highlight`、`list`、`steps`、`quote`。
+导出脚本以 **1080 × 1440 CSS 像素**渲染，并使用 `deviceScaleFactor: 2` 截图；正常情况下 PNG 为 **2160 × 2880 像素**（2x）。封面脚本同样以 1080 × 1440 CSS 像素、2x 输出。实际结果请以导出文件属性为准。
 
-## 视觉系统
+## 检查
 
-- [`templates/tokens.css`](templates/tokens.css)：颜色、字体和布局变量；
-- [`presets/`](presets)：6 套预设主题；
-- [`templates/base.html`](templates/base.html)：基础页面与组件样式；
-- [`templates/components.html`](templates/components.html)：可复用组件片段；
-- [`config/brand.css`](config/brand.css)：个人品牌覆盖配置；
-- [`preset-preview.html`](preset-preview.html)：主题预览；
-- [`visual-library.html`](visual-library.html)：组件视觉参考。
+运行结构和渲染单元测试：
 
-同一系列应稳定使用品牌 token 和署名；版式和组件可因主题变化，不要求每篇完全复用相同分页。
-
-## Agent 用法
-
-把仓库目录交给支持 Agent Skill 的工具后，可直接提供定稿文字，例如：
-
-```text
-帮我制作图文：下面是定好的文章内容……
-系列名称是“AI工具实测”，署名是“你的署名”，使用 warm-copper 主题。
+```bash
+npm test
 ```
 
-Agent 应遵循 [`SKILL.md`](SKILL.md) 中的流程：先保留定稿事实，再生成结构化作品稿、校验、预览和导出。
+测试不启动浏览器，不验证字体加载、真实图片尺寸、页面溢出或分页视觉质量。导出后请打开图片检查：内容是否被截断、文字是否溢出、分页是否自然、主题和署名是否一致。字体从 Google Fonts 加载；离线或网络受限时外观可能不同。
 
-完整流程说明见 [`WORKFLOW.md`](WORKFLOW.md)。
-
-## 验证和局限
-
-至少在合并前检查：
-
-- 示例作品稿能通过字段校验；
-- HTML 文本经过转义，没有注入未经审核的标签；
-- 浏览器预览中没有文字溢出或字体缺失；
-- 图片切片没有切断核心段落；
-- 封面和内容页的尺寸、署名、主题保持一致。
-
-当前导出依赖本机 Chrome/Edge/Chromium 路径；脚本没有替代浏览器渲染。网络字体加载失败时，渲染效果可能和预览不同。
-
-## 仓库结构
+## 目录
 
 ```text
 lworkspace-xhs-maker/
-├── SKILL.md                       Agent 工作流
-├── WORKFLOW.md                    完整制作流程
-├── schemas/                       作品稿 JSON Schema
-├── examples/                      示例作品稿
-├── scripts/build-content.js       结构化作品生成和校验
-├── scripts/export-cover.js        封面导出
-├── scripts/export-slice.js        内容分页和切片导出
-├── presets/                       6 套视觉主题
-├── templates/                     页面、组件和设计 token
-├── config/brand.css               个性化品牌覆盖
-└── output/                        生成产物目录（通常不提交）
+├── SKILL.md
+├── WORKFLOW.md
+├── schemas/
+├── examples/
+├── scripts/build-content.js
+├── scripts/open-preview.js
+├── scripts/export-slice.js
+├── scripts/export-cover.js
+├── presets/
+├── templates/
+└── config/brand.css
 ```

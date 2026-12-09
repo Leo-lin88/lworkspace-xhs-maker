@@ -1,24 +1,26 @@
 #!/usr/bin/env node
 'use strict';
 
-const { exec } = require('node:child_process');
+const { spawn } = require('node:child_process');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 
 const input = process.argv[2];
 if (!input) {
-  console.error('Usage: node scripts/open-preview.js <story.html>');
+  console.error('Usage: npm run preview -- <story.html>');
   process.exit(2);
 }
 
-const absolute = path.resolve(input);
-let command;
-if (process.platform === 'darwin') command = `open ${JSON.stringify(`file://${absolute}`)}`;
-else if (process.platform === 'win32') command = `start ${JSON.stringify(`file://${absolute}`)}`;
-else command = `xdg-open ${JSON.stringify(`file://${absolute}`)}`;
-
-exec(command, error => {
-  if (error) {
-    console.error(`Unable to open preview: ${error.message}`);
-    process.exit(1);
-  }
+const target = pathToFileURL(path.resolve(input)).href;
+const commands = {
+  darwin: ['open', [target]],
+  win32: ['cmd.exe', ['/d', '/s', '/c', 'start', '""', target]],
+  linux: ['xdg-open', [target]],
+};
+const [command, args] = commands[process.platform] || commands.linux;
+const child = spawn(command, args, { stdio: 'ignore', detached: true, windowsHide: true });
+child.once('error', error => {
+  console.error(`Unable to open preview with ${command}: ${error.message}`);
+  process.exitCode = 1;
 });
+child.unref();
