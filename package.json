@@ -1,4 +1,13 @@
 {
+  "name": "lworkspace-xhs-maker",
+  "version": "2.0.0",
+  "private": false,
+  "scripts": {
+    "build": "node scripts/build-content.js",
+    "preview": "node scripts/open-preview.js",
+    "export": "node scripts/export-slice.js",
+    "export:cover": "node scripts/export-cover.js"
+  },
   "dependencies": {
     "puppeteer-core": "^25.3.0"
   }

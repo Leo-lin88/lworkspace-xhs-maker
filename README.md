@@ -1,75 +1,126 @@
 # lworkspace-xhs-maker
 
-小红书、抖音内容创作，图文内容生产工具包 · 适用于 Claude、Codex类Agent工具
+一个面向个人创作者的社交媒体图文制作工具包。定稿内容提交后，由 Agent 先组织结构化作品稿，再按稳定的品牌视觉、模板和分镜规则生成封面与内容页，并用本地 Chromium 导出 PNG。
 
-你产出内容脚本后，Ai自动排版、分页切图、封面制作、图文导出。
+核心目标不是让每篇文章都套一模一样的模板，而是让一系列作品持续保持：
 
----
+- 相近的字体、配色、间距和视觉识别；
+- 可按主题变化的叙事、步骤、对比、经验和结论版式；
+- 一致的署名、表达口吻和信息密度；
+- 可复用、可审阅、可再编辑的作品源稿。
 
-## 前置要求
+适用于 Claude、Codex 等支持本地工具和 Agent Skill 的环境，也可以作为纯粹的 HTML/CSS 渲染工具使用。
 
-- Node.js 18+ （本地缺失时，Ai会引导下载安装）
-- Chrome 或 Chromium 浏览器（已安装即可，脚本自动检测路径）
-- Claude、Codex类 Agent工具（用于运行 SKILL.md）
+## 当前工作流
 
-## 安装
-
-```bash
-git clone https://github.com/Leo-lin88/lworkspace-xhs-maker.git
-cd lworkspace-xhs-maker
-npm install puppeteer-core
+```text
+定稿内容
+  -> Agent 读取作品系列和个人风格档案
+  -> 生成 content-project.json
+  -> build-content.js 校验并转义文本
+  -> 生成可编辑 HTML
+  -> 浏览器预览和人工修订
+  -> Puppeteer / Chromium 导出 PNG
 ```
+
+JSON 是作品的结构化源稿，HTML 是可编辑的渲染稿，PNG 是最终交付物。不要把内容直接拼接成未经审核的 HTML。
 
 ## 快速开始
 
-1. 将工具包目录告知 Claude，或将 SKILL.md 添加到你的 Claude 项目
-2. 把你写好的内容文字发给 Claude，说"帮我制作图文"
-3. 首次运行会引导你配置品牌色，约 1 分钟完成
-4. AI 自动完成排版 + 封面 + 切图，交付图片文件
+### 前置要求
 
-## 输出规格
+- Node.js 18+
+- Chrome、Chromium 或 Microsoft Edge
+- Claude、Codex 等可读取本项目 SKILL.md 的 Agent 环境
 
-- 封面：1080 × 1440 px（PNG）
-- 内容切片：1080 × 1440 px（PNG）× N 张
+### 安装
 
-## 视觉与主题
-6 套预设配色，一键切换整套视觉风格，支持自定义
-26类视觉组件（卡片、步骤、高亮块、金句、对话气泡等）
-<img width="2160" height="2098" alt="preset-preview" src="https://github.com/user-attachments/assets/f0daa568-3d9e-4936-9e9f-72ccb5960c20" />
-<img width="2160" height="2880" alt="01" src="https://github.com/user-attachments/assets/2d23047d-0885-40bc-82ea-31984437c603" />
-<img width="2160" height="2880" alt="02" src="https://github.com/user-attachments/assets/c2355b3c-06b4-48fb-8617-6a460602e1e9" />
-<img width="2160" height="2880" alt="03" src="https://github.com/user-attachments/assets/f2a45b45-918e-4a90-aad9-c5f4ff38ee74" />
-<img width="2160" height="2880" alt="04" src="https://github.com/user-attachments/assets/ae8bafe9-186f-40cc-a4ce-5ab7de9f233a" />
-<img width="2160" height="2880" alt="05" src="https://github.com/user-attachments/assets/69577e6c-6821-4d9b-b261-20f0fbb692e9" />
-<img width="2160" height="2880" alt="06" src="https://github.com/user-attachments/assets/a549d7ac-5b3c-4034-9c29-8c6fa4b0345d" />
-<img width="2160" height="2880" alt="07" src="https://github.com/user-attachments/assets/13707125-1244-498c-9ec7-962bd3efec65" />
-<img width="2160" height="3210" alt="08" src="https://github.com/user-attachments/assets/cb45d985-81b7-408d-8b81-4ab95480d238" />
-
-
-
-
-
-
-
-## 个性化配置
-
-编辑 `config/brand.css`，覆盖任意设计 token：
-
-```css
-:root {
-  --bg: #FAF8F5;      /* 背景色 */
-  --accent: #C8673A;  /* 主强调色 */
-}
+```bash
+npm install
 ```
 
-完整 token 列表见 `templates/tokens.css`。
+### 用示例生成作品
 
-## 目录说明
-
+```bash
+npm run build -- examples/content-project.sample.json output/story.html
+npm run preview -- output/story.html
+npm run export -- output/story.html output 1440
 ```
+
+直接运行原生脚本也可以：
+
+```bash
+node scripts/build-content.js examples/content-project.sample.json output/story.html
+node scripts/export-slice.js output/story.html output 1440
+```
+
+导出结果默认位于指定的输出目录，封面和内容切片通常为小红书常用的竖版画布。
+
+## 作品结构
+
+示例作品稿：[`examples/content-project.sample.json`](examples/content-project.sample.json)
+
+Schema：[`schemas/content-project.schema.json`](schemas/content-project.schema.json)
+
+作品稿包含：
+
+- `series`：系列名称、署名、表达口吻；
+- `brand`：固定主题、品牌备注；
+- `cover`：引导语、标题、副标题；
+- `slides`：逐页标题、引导语和文本块。
+
+支持的文本块：`paragraph`、`highlight`、`list`、`steps`、`quote`。
+
+## 视觉系统
+
+- [`templates/tokens.css`](templates/tokens.css)：颜色、字体和布局变量；
+- [`presets/`](presets)：6 套预设主题；
+- [`templates/base.html`](templates/base.html)：基础页面与组件样式；
+- [`templates/components.html`](templates/components.html)：可复用组件片段；
+- [`config/brand.css`](config/brand.css)：个人品牌覆盖配置；
+- [`preset-preview.html`](preset-preview.html)：主题预览；
+- [`visual-library.html`](visual-library.html)：组件视觉参考。
+
+同一系列应稳定使用品牌 token 和署名；版式和组件可因主题变化，不要求每篇完全复用相同分页。
+
+## Agent 用法
+
+把仓库目录交给支持 Agent Skill 的工具后，可直接提供定稿文字，例如：
+
+```text
+帮我制作图文：下面是定好的文章内容……
+系列名称是“AI工具实测”，署名是“你的署名”，使用 warm-copper 主题。
+```
+
+Agent 应遵循 [`SKILL.md`](SKILL.md) 中的流程：先保留定稿事实，再生成结构化作品稿、校验、预览和导出。
+
+完整流程说明见 [`WORKFLOW.md`](WORKFLOW.md)。
+
+## 验证和局限
+
+至少在合并前检查：
+
+- 示例作品稿能通过字段校验；
+- HTML 文本经过转义，没有注入未经审核的标签；
+- 浏览器预览中没有文字溢出或字体缺失；
+- 图片切片没有切断核心段落；
+- 封面和内容页的尺寸、署名、主题保持一致。
+
+当前导出依赖本机 Chrome/Edge/Chromium 路径；脚本没有替代浏览器渲染。网络字体加载失败时，渲染效果可能和预览不同。
+
+## 仓库结构
+
+```text
 lworkspace-xhs-maker/
-├── SKILL.md           AI 工作流指令
-├── config/brand.css   用户品牌配置（首次运行后自动生成）
-├── presets/           6 套配色预设（warm-copper / clean-minimal / ocean-blue / forest-green / editorial-red / ink-purple）
-├── templates/         HTML 模板 + 组件库 + 设计 token
-└──
+├── SKILL.md                       Agent 工作流
+├── WORKFLOW.md                    完整制作流程
+├── schemas/                       作品稿 JSON Schema
+├── examples/                      示例作品稿
+├── scripts/build-content.js       结构化作品生成和校验
+├── scripts/export-cover.js        封面导出
+├── scripts/export-slice.js        内容分页和切片导出
+├── presets/                       6 套视觉主题
+├── templates/                     页面、组件和设计 token
+├── config/brand.css               个性化品牌覆盖
+└── output/                        生成产物目录（通常不提交）
+```
